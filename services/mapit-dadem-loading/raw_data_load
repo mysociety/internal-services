@@ -248,7 +248,7 @@ foreach my $council_id (keys %$councils) {
     my $reps_new_import;
     foreach my $line (@$lines) {
         my ($geid, $first, $last, $vdiv, $council, $party, $fax, $email, $councilfax, $councilemail) = @$line;
-        $fax = ""; $email = ""; # Fax and email data isn't good enough to use
+        $fax = ""; # We don't care about fax data
         $geid =~ s/[^0-9]//g;
         die "digit part of geid too short\nline $line_number: $line\n" unless scalar($geid) > 3;
         my $key = 'ge_id' . $geid;
@@ -308,16 +308,25 @@ foreach my $council_id (keys %$councils) {
                     $ge_add_del = 1;
                     my $prev_mysociety = $reps_diff->($prev_import, $mysociety_mod);
                     if ($prev_mysociety) {
-                        $reps_merged->{$key} = Storable::dclone($prev_import);
-                        foreach my $field ('ward_name', 'rep_first', 'rep_last', 'rep_party', 'rep_email', 'rep_fax') {
+                        # Only conflict if ward or name changed at our end
+                        my $conflict = 0;
+                        foreach my $field ('ward_name', 'rep_first', 'rep_last') {
                             if ($mysociety_mod->{$field} ne $prev_import->{$field}) {
-                                $reps_merged->{$key}->{$field} = "CONFLICT MS: " . $prev_import->{$field} .
-                                    "->". $mysociety_mod->{$field} . " GE: DELETED COUNCILLOR ENTIRELY";
+                                $conflict = 1;
                             }
-                        }                    
-                        $out .= "\tPROPER CLASH: but MS modified: $prev_mysociety\n";
-                        $this_clashes .= "Deletion modified by other. ";
-                        $ms_change = 1;
+                        }
+                        if ($conflict) {
+                            $reps_merged->{$key} = Storable::dclone($prev_import);
+                            foreach my $field ('ward_name', 'rep_first', 'rep_last') {
+                                if ($mysociety_mod->{$field} ne $prev_import->{$field}) {
+                                    $reps_merged->{$key}->{$field} = "CONFLICT MS: " . $prev_import->{$field} .
+                                        "->". $mysociety_mod->{$field} . " GE: DELETED COUNCILLOR ENTIRELY";
+                                }
+                            }
+                            $out .= "\tPROPER CLASH: but MS modified: $prev_mysociety\n";
+                            $this_clashes .= "Deletion modified by other. ";
+                            $ms_change = 1;
+                        }
                     }
                 } else {
                     # Wasn't in previous GovEval data - is just a manual mySociety addition.
@@ -342,7 +351,7 @@ foreach my $council_id (keys %$councils) {
                                 $reps_merged->{$key}->{$field} = "CONFLICT MS: DELETED COUNCILLOR ENTIRELY" . 
                                     " GE: " . $prev_import->{$field} .  "->". $new_import->{$field};
                             }
-                        }                    
+                        }
                         $out .= "\tPROPER CLASH: but GE modified: $prev_new\n";
                         $this_clashes .= "Deletion modified by other. ";
                         $ge_change = 1;
@@ -411,6 +420,7 @@ foreach my $council_id (keys %$councils) {
                 die if (!$prev_new || !$prev_mysociety); # We must have both changing to get here
                 foreach my $field ('ward_name', 'rep_first', 'rep_last', 'rep_party', 'rep_email', 'rep_fax') {
                     next if ($mysociety_mod->{$field} eq $new_import->{$field});
+                    next if $field eq 'rep_email' && lc $mysociety_mod->{$field} eq lc $new_import->{$field};
                     if ( ($mysociety_mod->{$field} ne $prev_import->{$field})
                         && ($new_import->{$field} ne $prev_import->{$field})) {
                         $reps_merged->{$key}->{$field} = "CONFLICT: " .  $prev_import->{$field} . " ->" .
@@ -420,9 +430,9 @@ foreach my $council_id (keys %$councils) {
                         # mySociety has changed, GovEval hasn't - take the mySociety change
                         $reps_merged->{$key}->{$field} = $mysociety_mod->{$field};
                     } elsif ($new_import->{$field} ne $prev_import->{$field}) {
-                        # mySociety hasn't changed, GovEval has. If this is party, accept
+                        # mySociety hasn't changed, GovEval has. If this is party/ward, accept
                         # the change, but otherwise alert due to occasional ID reuse.
-                        if ($field eq 'rep_party') {
+                        if ($field eq 'rep_party' || $field eq 'ward_name') {
                             $reps_merged->{$key}->{$field} = $new_import->{$field};
                         } else {
                             $reps_merged->{$key}->{$field} = "CONFLICT MS: no change" .
