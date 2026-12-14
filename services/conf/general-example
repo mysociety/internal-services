@@ -38,8 +38,8 @@ define('OPTION_RATTY_DB_PORT', '5432');
 
 // Other misc parameters
 define('OPTION_SECRET', 'yourrandomstring');
-define('OPTION_TOMS_FAX', 'xxxxxxxx');
-define('OPTION_COUNCILMATCH_PAGECACHE', '/home/mssecure/councilmatch/');
+define('OPTION_COMEVAL_USERNAME', '');
+define('OPTION_COMEVAL_PASSWORD', '');
+
 define('OPTION_FYR_QUEUE_URL', '');
 define('OPTION_FYR_QUEUE_USERPWD', '');
-
