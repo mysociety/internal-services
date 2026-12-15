@@ -193,7 +193,7 @@ foreach my $council_id (keys %$councils) {
         my ($rep1, $rep2) = @_;
 
         my $diff = "";
-        foreach my $field ('ward_name', 'rep_first', 'rep_last', 'rep_party', 'rep_email', 'rep_fax') {
+        foreach my $field ('ward_name', 'rep_first', 'rep_last', 'rep_party', 'rep_email') {
             if ($rep1->{$field} ne $rep2->{$field}) {
                 $diff .= "$field: '".$rep1->{$field}."'->'".$rep2->{$field}."' ";
             }
@@ -227,7 +227,7 @@ foreach my $council_id (keys %$councils) {
 #
 #        # Revert any unresolved conflicts back to before their resolution
 #        my $conflict = 0;
-#        foreach my $field ('ward_name', 'rep_first', 'rep_last', 'rep_party', 'rep_email', 'rep_fax') {
+#        foreach my $field ('ward_name', 'rep_first', 'rep_last', 'rep_party', 'rep_email') {
 #            my $value = $rep->{$field};
 #            $conflict = 1 if ($value =~ m/CONFLICT/);
 #        }
@@ -248,7 +248,6 @@ foreach my $council_id (keys %$councils) {
     my $reps_new_import;
     foreach my $line (@$lines) {
         my ($geid, $first, $last, $vdiv, $council, $party, $fax, $email, $councilfax, $councilemail) = @$line;
-        $fax = ""; # We don't care about fax data
         $geid =~ s/[^0-9]//g;
         die "digit part of geid too short\nline $line_number: $line\n" unless scalar($geid) > 3;
         my $key = 'ge_id' . $geid;
@@ -258,7 +257,6 @@ foreach my $council_id (keys %$councils) {
         $reps_new_import->{$key}->{rep_last} = $last;
         $reps_new_import->{$key}->{rep_party} = $party;
         $reps_new_import->{$key}->{rep_email} = $email;
-        $reps_new_import->{$key}->{rep_fax} = $fax;
     }
     
     # Display
@@ -346,7 +344,7 @@ foreach my $council_id (keys %$councils) {
                     my $prev_new = $reps_diff->($prev_import, $new_import);
                     if ($prev_new) {
                         $reps_merged->{$key} = Storable::dclone($prev_import);
-                        foreach my $field ('ward_name', 'rep_first', 'rep_last', 'rep_party', 'rep_email', 'rep_fax') {
+                        foreach my $field ('ward_name', 'rep_first', 'rep_last', 'rep_party', 'rep_email') {
                             if ($new_import->{$field} ne $prev_import->{$field}) {
                                 $reps_merged->{$key}->{$field} = "CONFLICT MS: DELETED COUNCILLOR ENTIRELY" . 
                                     " GE: " . $prev_import->{$field} .  "->". $new_import->{$field};
@@ -418,7 +416,7 @@ foreach my $council_id (keys %$councils) {
                 $ge_change = 1;
             } else {
                 die if (!$prev_new || !$prev_mysociety); # We must have both changing to get here
-                foreach my $field ('ward_name', 'rep_first', 'rep_last', 'rep_party', 'rep_email', 'rep_fax') {
+                foreach my $field ('ward_name', 'rep_first', 'rep_last', 'rep_party', 'rep_email') {
                     next if ($mysociety_mod->{$field} eq $new_import->{$field});
                     next if $field eq 'rep_email' && lc $mysociety_mod->{$field} eq lc $new_import->{$field};
                     if ( ($mysociety_mod->{$field} ne $prev_import->{$field})

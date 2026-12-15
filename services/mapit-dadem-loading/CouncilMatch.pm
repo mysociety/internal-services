@@ -99,14 +99,7 @@ sub refresh_live_data($$) {
         $ward_ids->{$row->{ward_id}} = 1;
 
         # ... calculate method
-        my $method = 'via';
-        if ($row->{rep_fax} and $row->{rep_email}) {
-            $method = 'either';
-        } elsif ($row->{rep_fax}) {
-            $method = 'fax';
-        } elsif ($row->{rep_email}) {
-            $method = 'email';
-        }
+        my $method = $row->{rep_email} ? 'email' : 'via';
         $row->{method} = $method;
 
         # ... store keys in hash
@@ -132,25 +125,23 @@ sub refresh_live_data($$) {
             # update
             my $rows_affected = $d_dbh->do(q#update representative set
                 area_id = ?, area_type = ?,
-                name = ?, party = ?, method = ?, email = ?, fax = ?
+                name = ?, party = ?, method = ?, email = ?
                 where import_key = ? and area_id in (# . $ward_list . q#)#, {}, 
                 $row->{ward_id}, $row->{ward_type},
                 $row->{rep_first} . " " . $row->{rep_last},
                 $row->{rep_party}, $row->{method}, 
-                $row->{rep_email}, $row->{rep_fax},
+                $row->{rep_email},
                 $update_key, keys %$ward_ids);
             throw Error::Simple("refresh_live_data: update of $update_key, $row->{ward_id} affected $rows_affected rows, not one") if $rows_affected != 1;
             $details .= "Making live: Updated $update_key to " . $row->{ward_id} . " "
                 .$row->{rep_first}." ".$row->{rep_last}
                 . " (" . $row->{rep_party} . ")"
                 . " method: " . $row->{method}
-                . " fax: " . $row->{rep_fax} . " email: " . $row->{rep_email} 
+                . " email: " . $row->{rep_email}
                 . "\n";
             my $rep_id = $current_keys->{$update_key}->{id};
-            if ($row->{method} eq 'either' || $row->{method} eq 'email') {
+            if ($row->{method} eq 'email') {
                 FYRQueue::admin_update_recipient($rep_id, $row->{rep_email}, 0);
-            } elsif ($row->{method} eq 'fax') {
-                FYRQueue::admin_update_recipient($rep_id, $row->{rep_fax}, 0);
             } elsif ($row->{method} eq 'via') {
                 # Need to look up via contact here TODO
                 # FYRQueue::admin_update_recipient($rep_id, $row, 1);
@@ -163,12 +154,12 @@ sub refresh_live_data($$) {
                 $row->{ward_id}, $row->{ward_type},
                 $row->{rep_first} . " " . $row->{rep_last},
                 $row->{rep_party}, $row->{method}, 
-                $row->{rep_email}, $row->{rep_fax},
+                $row->{rep_email}, '',
                 $update_key, time());
             $details .= "Making live: Inserted $update_key ".$row->{rep_first}." ".$row->{rep_last}
                 . " (" . $row->{rep_party} . ")"
                 . " method: " . $row->{method}
-                . " fax: " . $row->{rep_fax} . " email: " . $row->{rep_email} 
+                . " email: " . $row->{rep_email}
                 . "\n";
         }
     }
@@ -661,7 +652,7 @@ sub match_council_wards ($$) {
 # get_raw_data COUNCIL_ID [LAST_MERGE]
 # Return raw input data, with any admin modifications, for a given council.
 # In the form of an array of references to hashes.  Each hash contains the
-# ward_name, rep_first, rep_last, rep_party, rep_email, rep_fax.  If
+# ward_name, rep_first, rep_last, rep_party, rep_email.  If
 # LAST_MERGE is set returns data at last merge or input from GovEval.
 sub get_raw_data($;$) {
     my ($area_id, $last_merge) = @_;
@@ -719,7 +710,7 @@ sub get_raw_data($;$) {
 # edit_raw_data COUNCIL_ID COUNCIL_NAME COUNCIL_TYPE ONS_CODE DATA ADMIN_USER
 # Alter raw input data as a transaction log (keeping history).
 # DATA is in the form of a reference to an array of references to hashes.  Each
-# hash contains the ward_name, rep_first, rep_last, rep_party, rep_email, rep_fax, key
+# hash contains the ward_name, rep_first, rep_last, rep_party, rep_email, key
 # (from get_raw_data above).  Include all the councils, as deletions are
 # applied.  ADMIN_USER is name of person who made this edit.
 # COUNCIL_NAME and COUNCIL_TYPE are stored in the edit for reference later if
@@ -748,8 +739,8 @@ sub edit_raw_data($$$$$$) {
                         ?, ?, ?, ?, ?, ?, 
                         ?, ?, ?) #);
             $sth->execute($ge_id, $newrow_id, 'delete', $area_id, $area_name, $area_type, $area_ons_code,
-                $old{$key}->{ward_name}, $old{$key}->{rep_first}, $old{$key}->{rep_last}, 
-                $old{$key}->{rep_party}, $old{$key}->{rep_email}, $old{$key}->{rep_fax},
+                $old{$key}->{ward_name}, $old{$key}->{rep_first}, $old{$key}->{rep_last},
+                $old{$key}->{rep_party}, $old{$key}->{rep_email}, '',
                 $user, time(), "");
         }
     }
@@ -760,7 +751,7 @@ sub edit_raw_data($$$$$$) {
 
         if ($key && exists($old{$key})) {
             my $changed = 0;
-            foreach my $fieldname (qw(ward_name rep_first rep_last rep_party rep_email rep_fax)) {
+            foreach my $fieldname (qw(ward_name rep_first rep_last rep_party rep_email)) {
                 if ($old{$key}->{$fieldname} ne $rep->{$fieldname}) {
                     $changed = 1;
                 }
@@ -788,7 +779,7 @@ sub edit_raw_data($$$$$$) {
                     ?, ?, ?) #);
         $sth->execute($ge_id, $newrow_id, 'modify', $area_id, $area_name, $area_type, $area_ons_code,
             $rep->{'ward_name'}, $rep->{'rep_first'}, $rep->{'rep_last'}, $rep->{'rep_party'},
-                $rep->{'rep_email'}, $rep->{'rep_fax'},
+                $rep->{'rep_email'}, '',
             $user, time(), "");
 
     }
