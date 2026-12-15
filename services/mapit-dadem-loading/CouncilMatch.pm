@@ -331,7 +331,7 @@ sub canonicalise_council_name ($) {
         s#^The ##i;
         s# City Council$##;    # OS say "District", GovEval say "City Council", we drop both to match
         s# County Council$##;  # OS say "District", GovEval say "City Council", we drop both to match
-        s# Borough Council$##; # Stafford Borough Council => Stafford
+        s# (London )?Borough Council$##; # Stafford Borough Council => Stafford
         s#^Borough Council of ##;
         s# (and|&) District Council$##; # Armagh City and District Council
         s# Council$##;         # Medway Council => Medway

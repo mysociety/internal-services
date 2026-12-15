@@ -124,7 +124,7 @@ while (my $line = <STDIN>) {
     # Extract good stuff
     $C->parse($line);
     my @line = map { trim_spaces($_) } $C->fields();
-    my ($geid, $first, $last, $vdiv, $council, $party, $fax, $email, $councilfax, $councilemail) = @line;
+    my ($title, $first, $last, $type, $represents, $vdiv, $council_short, $council, $const, $region, $county, $gss, $party, $email, $email2, $sal, $geid, $gss_council, $gss_county) = @line;
 
     die "council not defined\nline $line_number: $line\n" unless (defined($council));
     # Check valid GovEval ids.
@@ -135,9 +135,7 @@ while (my $line = <STDIN>) {
 
     next unless $first || $last; # No name, can't really do much!
     next if (!$first && ($last eq "Resigned")); # GovEval now mark resigned occasionally TODO: encode this explicitly in DaDem, and show on WTT
-
-    next if $council eq 'House of Keys' || $council eq 'Legislative Council'; # We don't cover Isle of Man yet!
-    next if $fax =~ /^01624/ or $email =~ /org\.im$/; # Isle of Man (council left blank sometimes)
+    next if $first eq '_' && $last eq '_'; # Some entries have been changed to this in new data
 
     # ... we still check we don't have individual empty strings
     #warn "first name is empty geid $geid" if !$first;
@@ -247,7 +245,7 @@ foreach my $council_id (keys %$councils) {
     my $lines = $councils->{$council_id}->{lines};
     my $reps_new_import;
     foreach my $line (@$lines) {
-        my ($geid, $first, $last, $vdiv, $council, $party, $fax, $email, $councilfax, $councilemail) = @$line;
+        my ($title, $first, $last, $type, $represents, $vdiv, $council_short, $council, $const, $region, $county, $gss, $party, $email, $email2, $sal, $geid, $gss_council, $gss_county) = @$line;
         $geid =~ s/[^0-9]//g;
         die "digit part of geid too short\nline $line_number: $line\n" unless scalar($geid) > 3;
         my $key = 'ge_id' . $geid;
