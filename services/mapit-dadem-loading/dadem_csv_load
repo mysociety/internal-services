@@ -153,9 +153,9 @@ while (my $line = <MAIN>) {
         push @fields, $_;
     }
 
-    my ($finalcons, $finalname, $finalparty, $finalmethod, $finalemail, $finalfax);
+    my ($finalcons, $finalname, $finalparty, $finalmethod, $finalemail);
     if ($kind eq "mep" or $kind eq "msp" or $kind eq "wam" or $kind eq "lam" or $kind eq 'mla') {
-        my ($first, $last, $constituency, $party, $email, $fax) = @fields;
+        my ($first, $last, $constituency, $party, $email) = @fields;
 
         $finalcons = $constituency;
         $finalname = "$first $last";
@@ -165,21 +165,16 @@ while (my $line = <MAIN>) {
         die "Ken Livingstone is not a LAE type" if ($kind eq "lam" and $finalname eq "Ken Livingstone");
 
         $finalemail = nullify_if_null($email);
-        $finalfax = nullify_if_null($fax);
 
         if ($finalemail && $finalemail =~ m/^([^ ]*) /) {
             die "Only MLA type has spaces seperating multiple emails so far" if $kind ne "mla";
             $finalemail = $1;
         }
         
-        if (defined($finalemail) and !defined($finalfax)) {
+        if (defined($finalemail)) {
             $finalmethod = "email";
-        } elsif (!defined($finalemail) and defined($finalfax)) {
-            $finalmethod = "fax";
-        } elsif (!defined($finalemail) and !defined($finalfax)) {
-            $finalmethod = "unknown";
         } else {
-            $finalmethod = "email"; # default to email
+            $finalmethod = "unknown";
         }
 
     } elsif ($kind eq "mp" || $kind eq "lord") {
@@ -190,15 +185,9 @@ while (my $line = <MAIN>) {
         $finalparty = $party;
 
         $finalemail = nullify_if_null($email);
-        $finalfax = nullify_if_null($fax);
-        if (!defined($finalfax)) {
-            $finalfax = nullify_if_null($constituencyfax);
-        }
 
         if (defined($finalemail)) {
             $finalmethod = "email";
-        } elsif (defined($finalfax)) {
-            $finalmethod = "fax"; 
         } else {
             $finalmethod = "unknown"; 
             $finalmethod = "via" if ($kind eq "lord");
@@ -206,18 +195,11 @@ while (my $line = <MAIN>) {
 
         if ($email eq "shame") {
             $finalemail = undef;
-            $finalfax = undef;
             $finalmethod = "shame";
         }
 
     } else {
         die "Missing kind in code";
-    }
-
-    # Strip punctuation from fax numbers
-    if ($finalfax) {
-        $finalfax =~ s/[()-]//g;
-        die "Fax bad $finalfax\nLine: $line" if ($finalfax !~ m/^\+?[0-9\s]+$/);
     }
 
     die "unmatched CSV name '$finalcons', not in database" unless (exists($name_to_id{$finalcons}));
@@ -245,13 +227,12 @@ while (my $line = <MAIN>) {
         # Whether a script or a human made last change
         my $last_editor_robot = ($cur_repinfo->{last_editor} eq "import" || $cur_repinfo->{last_editor} eq "dadem_csv_load");
 
-        # Trust the humans - new policy is to believe fax/email we've edited
+        # Trust the humans - new policy is to believe email we've edited
         # above anything on the websites we're scraping from.
         # XXX this overrides many of the conflict checks below, which can 
         # probably be removed as a result. Not sure though.
         if (!$last_editor_robot) {
             $finalmethod = $cur_repinfo->{method};
-            $finalfax = $cur_repinfo->{fax};
             $finalemail = $cur_repinfo->{email};
             $mark_last_ok = 0;
         }
@@ -275,29 +256,23 @@ while (my $line = <MAIN>) {
             }
         }
 
-        # Use old fax/email if we don't have a new one
-        if (!$finalfax && $cur_repinfo->{fax}) {
-            $finalfax = $cur_repinfo->{fax};
-        }
         if (!$finalemail && $cur_repinfo->{email}) {
             $finalemail = $cur_repinfo->{email};
         }
 
         if ($finalmethod eq "unknown") {
             $finalmethod = $cur_repinfo->{method};
-            $finalfax = $cur_repinfo->{fax};
             $finalemail = $cur_repinfo->{email};
         } else {
             if ($cur_repinfo->{method} ne $finalmethod) {
                 # Scraping saying the contact is "via" doesn't overwrite another one
                 # which we have manually set.
                 if (!$last_editor_robot
-                        && ($cur_repinfo->{method} eq "email" || $cur_repinfo->{method} eq "fax")
+                        && $cur_repinfo->{method} eq "email"
                         && $finalmethod eq "via") {
                     $finalmethod = $cur_repinfo->{method};
                     $mark_last_ok = 0;
-                    die if (($finalmethod eq "fax" && $cur_repinfo->{fax} ne $finalfax) || 
-                            ($finalmethod eq "email" && $cur_repinfo->{email} ne $finalemail));
+                    die if $finalmethod eq "email" && $cur_repinfo->{email} ne $finalemail;
                 } else {
                     $updates_required = 1;
                     if ($cur_repinfo->{method} eq "either" && $finalmethod eq "email") {
@@ -305,31 +280,6 @@ while (my $line = <MAIN>) {
                     } else {
                         $conflict .= "Method changed ";
                     }
-                }
-            }
-
-            if (($cur_repinfo->{fax} || "NONE") ne ($finalfax || "NONE")) { 
-                my $fax_conflict = 1;
-                if ($finalfax && $cur_repinfo->{fax}) {
-                    # Check if same number, but spelt differently
-                    my $fax_before = $cur_repinfo->{fax};
-                    my $fax_after = $finalfax;
-                    $fax_before =~ s/\s//g;
-                    $fax_after =~ s/\s//g;
-                    $fax_before =~ s/^\+44/0/g;
-                    $fax_after =~ s/^\+44/0/g;
-                    if ($fax_before eq $fax_after) {
-                        $fax_conflict = 0;
-                    }
-                } 
-                if (($cur_repinfo->{type} eq 'SPC' || $cur_repinfo->{type} eq 'SPE') &&
-                    $finalfax && $cur_repinfo->{method} eq 'email') {
-                    # for Scottish Parliament, don't worry about fax change when method is email
-                    $fax_conflict = 0;
-                }
-                $updates_required = 1;
-                if ($fax_conflict) {
-                    $conflict .= "Fax changed ";
                 }
             }
 
@@ -364,16 +314,16 @@ while (my $line = <MAIN>) {
         } elsif ($conflict) {
             print "Conflict $dadem_rep_id, not updated --- $conflict\n";
             print "\tLast edited by: " . $cur_repinfo->{last_editor} . "\n";
-            print "\tCur: " . $cur_repinfo->{name} . " (".$cur_repinfo->{party}.") ".$cur_repinfo->{method} . " " . ($cur_repinfo->{fax} || "NOFAX") . " " . ($cur_repinfo->{email} || "NOEMAIL"). "\n";
-            print "\tNew: ".$finalname." (".$finalparty.") ".$finalmethod." ". ($finalfax || 'NOFAX') . " " . ($finalemail || 'NOEMAIL'). "\n";
+            print "\tCur: " . $cur_repinfo->{name} . " (".$cur_repinfo->{party}.") ".$cur_repinfo->{method} . " " . ($cur_repinfo->{email} || "NOEMAIL"). "\n";
+            print "\tNew: ".$finalname." (".$finalparty.") ".$finalmethod." " . ($finalemail || 'NOEMAIL'). "\n";
             print "\t$rep_edit_url$dadem_rep_id\n";
         } elsif ($updates_required) {
             print "Updating rep $dadem_rep_id\n";
-            print "\tCur: " . $cur_repinfo->{name} . " (".$cur_repinfo->{party}.") ".$cur_repinfo->{method} . " " . ($cur_repinfo->{fax} || "NOFAX") . " " . ($cur_repinfo->{email} || "NOEMAIL"). "\n";
-            print "\tNew: ".$finalname." (".$finalparty.") ".$finalmethod." ". ($finalfax || 'NOFAX') . " " . ($finalemail || 'NOEMAIL'). "\n";
+            print "\tCur: " . $cur_repinfo->{name} . " (".$cur_repinfo->{party}.") ".$cur_repinfo->{method} . " " . ($cur_repinfo->{email} || "NOEMAIL"). "\n";
+            print "\tNew: ".$finalname." (".$finalparty.") ".$finalmethod." ". ($finalemail || 'NOEMAIL'). "\n";
             my $new_data = { area_id => $area_id, area_type => $area_type,
                   name => $finalname, party => $finalparty, 
-                  method => $finalmethod, email => $finalemail, fax => $finalfax };
+                  method => $finalmethod, email => $finalemail };
             if ($commit) {
                 DaDem::admin_edit_representative($dadem_rep_id, $new_data, "dadem_csv_load", "Updated by script dadem_csv_load");
             }
@@ -384,7 +334,7 @@ while (my $line = <MAIN>) {
             print $dadem_rep_id . " " . $cur_repinfo->{name} . " marking as import same as last human change\n";
             my $new_data = { area_id => $area_id, area_type => $area_type,
                   name => $finalname, party => $finalparty, 
-                  method => $finalmethod, email => $finalemail, fax => $finalfax };
+                  method => $finalmethod, email => $finalemail };
             if ($commit) {
                 DaDem::admin_edit_representative($dadem_rep_id, $new_data, "dadem_csv_load", "Marked as same as import by script dadem_csv_load");
             }
@@ -399,7 +349,7 @@ while (my $line = <MAIN>) {
         my $dadem_rep_id = undef;
         my $new_data = { area_id => $area_id, area_type => $area_type,
               name => $finalname, party => $finalparty, 
-              method => $finalmethod, email => $finalemail, fax => $finalfax };
+              method => $finalmethod, email => $finalemail };
         
         if ($commit) {
             DaDem::admin_edit_representative($dadem_rep_id, $new_data, "dadem_csv_load", "Added by script dadem_csv_load");

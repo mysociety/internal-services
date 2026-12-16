@@ -295,7 +295,7 @@ sub do_council_info ($) {
     # History
     print $q->h2("Change History");
     my @history;
-    my @cols = qw#editor key alteration ward_name rep_first rep_last rep_party rep_email rep_fax#;
+    my @cols = qw#editor key alteration ward_name rep_first rep_last rep_party rep_email#;
     my $sth = $d_dbh->prepare(q#select * from raw_input_data where council_id = ?
             order by ward_name#);
     $sth->execute($area_id);
@@ -364,7 +364,7 @@ sub do_council_edit ($) {
         while ($q->param("key$c")) {
             if ($q->param("ward_name$c")) {
                 my $rep;
-                foreach my $fieldname (qw(key ward_name rep_first rep_last rep_party rep_email rep_fax)) {
+                foreach my $fieldname (qw(key ward_name rep_first rep_last rep_party rep_email)) {
                     $rep->{$fieldname}= $q->param($fieldname . $c);
                 }
                 push @newdata, $rep;
@@ -374,7 +374,7 @@ sub do_council_edit ($) {
         # ... add new ward
         if ($q->param("ward_namenew") ne $newreptext) {
             my $rep;
-            foreach my $fieldname (qw(key ward_name rep_first rep_last rep_party rep_email rep_fax)) {
+            foreach my $fieldname (qw(key ward_name rep_first rep_last rep_party rep_email)) {
                 $rep->{$fieldname}= $q->param($fieldname . "new");
             }
             push @newdata, $rep;
@@ -403,7 +403,7 @@ sub do_council_edit ($) {
     @reps = sort { $a->{$sort_by} cmp $b->{$sort_by}  } @reps;
     my $c = 1;
     foreach my $rep (@reps) {
-        foreach my $fieldname (qw(key ward_name rep_first rep_last rep_party rep_email rep_fax)) {
+        foreach my $fieldname (qw(key ward_name rep_first rep_last rep_party rep_email)) {
             $q->param($fieldname . $c, $rep->{$fieldname});
         }
         $c++;
@@ -420,7 +420,7 @@ sub do_council_edit ($) {
         returned to GovEval (if we ever get round to writing the script).
         Please do not enter information which a councillor wishes to remain
         private."),
-        $q->li("Leave email and fax blank and the councillor
+        $q->li("Leave email blank and the councillor
         will be contacted via the central contact we have for the council."),
         $q->li("To remove a councillor, blank out every item on their row.
         To add a councillor, add their details in the blank line at the top.
@@ -458,8 +458,7 @@ sub do_council_edit ($) {
         ['First', 'rep_first'],
         ['Last', 'rep_last'],
         ['Party', 'rep_party'],
-        ['Email', 'rep_email'],
-        ['Fax', 'rep_fax'])
+        ['Email', 'rep_email'])
     ]));
 
     my $printrow = sub {
@@ -471,9 +470,8 @@ sub do_council_edit ($) {
             $q->textfield(-name => "ward_name$c", -size => 30),
             $q->textfield(-name => "rep_first$c", -size => 15),
             $q->textfield(-name => "rep_last$c", -size => 15),
-            $q->textfield(-name => "rep_party$c", -size => 10),
-            $q->textfield(-name => "rep_email$c", -size => 20),
-            $q->textfield(-name => "rep_fax$c", -size => 15)
+            $q->textfield(-name => "rep_party$c", -size => 15),
+            $q->textfield(-name => "rep_email$c", -size => 30),
         ]));
     };
 
