@@ -149,12 +149,12 @@ sub refresh_live_data($$) {
         } else {
             # insert into
             $d_dbh->do(q#insert into representative 
-                (area_id, area_type, name, party, method, email, fax, import_key, whencreated) 
-                values (?, ?, ?, ?, ?, ?, ?, ?, ?)#, {}, 
+                (area_id, area_type, name, party, method, email, import_key, whencreated)
+                values (?, ?, ?, ?, ?, ?, ?, ?)#, {},
                 $row->{ward_id}, $row->{ward_type},
                 $row->{rep_first} . " " . $row->{rep_last},
                 $row->{rep_party}, $row->{method}, 
-                $row->{rep_email}, '',
+                $row->{rep_email},
                 $update_key, time());
             $details .= "Making live: Inserted $update_key ".$row->{rep_first}." ".$row->{rep_last}
                 . " (" . $row->{rep_party} . ")"

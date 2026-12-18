@@ -70,10 +70,6 @@ Person ID refers to a non-existent person.
 
 =over 4
 
-=item CONTACT_FAX 101
-
-Means of contacting representative is fax.
-
 =item CONTACT_EMAIL 102
 
 Means of contacting representative is email.
@@ -87,185 +83,15 @@ Means of contacting representative is email.
 
 =cut
 
-# Dummy data, for test purposes.
-my %dummy_representatives = (
-        2000001 => {
-            'type' => 'CED',
-            'voting_area' => 1000002,
-            'name' => 'Jim Tackson',
-            'method' => 'email',
-            'email' => 'jim.tackson@dummy.mysociety.org'
-        },
+# Given method and email returns if it looks like a known contact
+sub check_valid_method($$) {
+    my ($method, $email) = @_;
 
-        2000002 => {
-            'type' => 'DIW',
-            'voting_area' => 1000004,
-            'name' => 'Mefan Stagdalinski',
-            'method' => 'email',
-            'email' => 'mefan.stagdalinksi@dummy.mysociety.org'
-        },
-        
-        2000003 => {
-            'type' => 'DIW',
-            'voting_area' => 1000004,
-            'name' => 'Manno Itchell',
-            'method' => 'email',
-            'email' => 'manno.itchell@dummy.mysociety.org'
-        },
-        
-        2000004 => {
-            'type' => 'DIW',
-            'voting_area' => 1000004,
-            'name' => 'Gil Phyford',
-            'method' => 'email',
-            'email' => 'gil.phyford@dummy.mysociety.org'
-        },
-
-
-        2000005 => {
-            'type' => 'WMC',
-            'voting_area' => 1000006,
-            'name' => 'Stom Teinberg',
-            'method' => 'fax',
-            'fax' => 'TOMS_FAX', # don't call config here as this hash is statically initialised
-            'email' => 'tom@mysociety.org',
-            'whencreated' => 1110000000
-        },
-        
-        2000006 => {
-            'type' => 'EUR',
-            'voting_area' => 1000008,
-            'name' => 'Lis Chrightfoot',
-            'method' => 'email',
-            'email' => 'chris-fyrtest@ex-parrot.com'
-        },
-        
-        2000007 => {
-            'type' => 'EUR',
-            'voting_area' => 1000008,
-            'name' => 'Crames Jonin',
-            'method' => 'fax',
-            'fax' => '0000000000'
-        },
-        
-        2000008 => {
-            'type' => 'EUR',
-            'voting_area' => 1000008,
-            'name' => 'Lom Toosemore',
-            'method' => 'email',
-            'email' => 'lom.toosemore@dummy.mysociety.org'
-        },
-        
-        2000009 => {
-            'type' => 'EUR',
-            'voting_area' => 1000008,
-            'name' => 'Brike Macken',
-            'method' => 'email',
-            'email' => 'brike.macken@dummy.mysociety.org'
-        },
-        
-        2000010 => {
-            'type' => 'EUR',
-            'voting_area' => 1000008,
-            'name' => 'Yowena Roung',
-            'method' => 'email',
-            'email' => 'yowena.roung@dummy.mysociety.org'
-        },
-        
-        2000011 => {
-            'type' => 'EUR',
-            'voting_area' => 1000008,
-            'name' => 'Ancis Frirving',
-            'method' => 'email',
-            'email' => 'francis@flourish.org'
-        },
-        
-        2000012 => {
-            'type' => 'EUR',
-            'voting_area' => 1000008,
-            'name' => 'Andrea Bryant',
-            'method' => 'email',
-            'email' => 'Andrea.Bryant@westsussex.gov.uk'
-        },
-
-        # Users with bouncing email/unsendable faxes
-        2000013 => {
-            'type' => 'EUR',
-            'voting_area' => 1000008,
-            'name' => 'Johnny No-Email',
-            'method' => 'email',
-            'email' => 'thisaddressbounces@parliament.uk'
-        },
-
-        2000014 => {
-            'type' => 'EUR',
-            'voting_area' => 1000008,
-            'name' => 'Freddy No-Fax',
-            'method' => 'fax',
-            'fax' => '1471'
-        },
-
-        # Other special tests
-        2000015 => {
-            'type' => 'DIW',
-            'voting_area' => 1000004,
-            'name' => 'Virginie Via Fax',
-            'method' => 'via'
-        },
-
-        2000016 => {
-            type => 'CED',
-            voting_area => 1000002,
-            name => 'Vernon via Email',
-            method => 'via'
-        },
-
-        # These are the "democratic services contacts" for those areas.
-        2000017 => {
-            type => 'DIS',
-            voting_area => 1000003,
-            name => 'Our District Council',
-            method => 'fax',
-            fax => 'TOMS_FAX'
-        },
-
-        2000018 => {
-            type => 'CTY',
-            voting_area => 1000001,
-            name => "Everyone's County Council",
-            method => 'email',
-            email => 'chris@ex-parrot.com'
-        },
-
-        # Specific to other organisations which need to test
-        2000100 => {
-            'type' => 'WMC',
-            'voting_area' => 1000100,
-            'name' => 'Old Chapel',
-            'method' => 'fax',
-            'fax' => '01732 366533',
-            'whencreated' => 1110000000
-        },
-     );
-
-my %dummy_areas;
-foreach (keys %dummy_representatives) {
-    $dummy_representatives{$_}->{party} = 'Independent';
-    push(@{$dummy_areas{$dummy_representatives{$_}->{voting_area}}}, $_);
-}
-
-# Given method, email and fax returns if it looks like a known contact
-sub check_valid_method($$$) {
-    my ($method, $fax, $email) = @_;
-
-    my $faxvalid = defined($fax) && ($fax =~ m/^(\+44|0)[\d\s]+\d$/);
     my $emailvalid = defined($email) && (Mail::RFC822::Address::valid($email));
 
     return !(
             (($method eq 'unknown')
             or ($method eq 'email' and (!$emailvalid))
-            or ($method eq 'fax' and (!$faxvalid))
-            or ($method eq 'either') # 'either' is deprecated, as it is confusing
             ));
 }
 
@@ -296,11 +122,6 @@ sub get_representatives {
         } else {
             throw RABX::Error("Argument must be a scalar ID or an array in get_representatives, not " . ref($id));
         }
-    }
-
-    # Dummy postcode case
-    if (exists($dummy_areas{$id})) {
-        return $dummy_areas{$id};
     }
 
     # Real data
@@ -356,7 +177,7 @@ sub get_area_statuses() {
 =item search_representatives QUERY
 
 Given search string, returns list of the representatives whose names, party,
-email or fax contain the string (case insensitive).  Returns the id even if the
+or email contain the string (case insensitive).  Returns the id even if the
 string only appeared in the history of edited representatives, or in deleted
 representatives.
 
@@ -369,8 +190,7 @@ sub search_representatives ($) {
     my $y = dbh()->selectall_arrayref('select id from representative where 
         (lower(name) like ?) or
         (lower(party) like ?) or
-        (lower(email) like ?) or
-        (lower(fax) like ?)', {}, $query, $query, $query, $query);
+        (lower(email) like ?)', {}, $query, $query, $query);
     if (!$y) {
         throw RABX::Error("Area containing '$query' not found", mySociety::DaDem::UNKNOWN_AREA);
     } 
@@ -379,8 +199,7 @@ sub search_representatives ($) {
     my $z = dbh()->selectall_arrayref('select representative_id from representative_edited where 
         (lower(name) like ?) or
         (lower(party) like ?) or
-        (lower(email) like ?) or
-        (lower(fax) like ?)', {}, $query, $query, $query, $query);
+        (lower(email) like ?)', {}, $query, $query, $query);
     if (!$z) {
         throw RABX::Error("Area containing '$query' not found", mySociety::DaDem::UNKNOWN_AREA);
     } 
@@ -415,9 +234,8 @@ sub get_user_corrections () {
 =item get_bad_contacts
 
 Returns list of representatives whose contact details are bad.  That
-is, listed as 'unknown', listed as 'fax' or 'email' without appropriate details
-being present, or listed as 'either'. (There's a new policy to discourages
-'eithers' at all, as they are confusing).
+is, listed as 'unknown', or listed as 'email' without appropriate details
+being present.
 
 TODO: Check 'via' type as well somehow.
 
@@ -427,7 +245,6 @@ sub get_bad_contacts () {
     my $s = dbh()->prepare(q#
             select id,
                 coalesce(representative_edited.email, representative.email) as email,
-                coalesce(representative_edited.fax, representative.fax) as fax,
                 coalesce(representative_edited.method, representative.method) as method,
                 coalesce(representative_edited.deleted, false) as deleted,
                 coalesce(representative_edited.editor, 'import') as editor,
@@ -446,9 +263,9 @@ sub get_bad_contacts () {
 
     $s->execute();
     my @bad;
-    while (my ($id, $email, $fax, $method, $deleted, $editor, $name, $area_id) = $s->fetchrow_array()) {
+    while (my ($id, $email, $method, $deleted, $editor, $name, $area_id) = $s->fetchrow_array()) {
 
-        next if check_valid_method($method, $fax, $email);
+        next if check_valid_method($method, $email);
 
         # XXX this is very slow, especially when there are a large number of
         # bad contacts at council level.
@@ -517,11 +334,6 @@ How to contact the representative.
 The representative's email address (only specified if method is
 'email').
 
-=item fax
-
-The representative's fax number (only specified if method is
-'fax').
-
 =back
 
 or, on failure, an error code.
@@ -549,17 +361,6 @@ sub get_representatives_info ($) {
     
     my %ret = ( );
     
-    # Strip out any dummy representatives.
-    if (my @dummy = grep { exists($dummy_representatives{$_}) } @$ary) {
-        foreach (@dummy) {
-            my $x = $dummy_representatives{$_};
-            $x->{fax} = mySociety::Config::get('TOMS_FAX')
-                if (defined($x->{fax}) && $x->{fax} eq 'TOMS_FAX');
-            $ret{$_} = $x;
-        }
-        $ary = [grep { !exists($dummy_representatives{$_}) } @$ary];
-    }
-
     # Construct miserable SQL query for the rest.
     if (@$ary) {
         my $cond = join(' or ', map { "representative.id = $_" } @$ary);
@@ -568,7 +369,6 @@ sub get_representatives_info ($) {
                     coalesce(representative_edited.name, representative.name) as name,
                     coalesce(representative_edited.party, representative.party) as party,
                     coalesce(representative_edited.email, representative.email) as email,
-                    coalesce(representative_edited.fax, representative.fax) as fax,
                     coalesce(representative_edited.method, representative.method) as method,
                     coalesce(representative_edited.deleted, false) as deleted,
                     coalesce(representative_edited.editor, 'import') as editor,
@@ -583,10 +383,9 @@ sub get_representatives_info ($) {
                        or order_id = (select max(order_id) from representative_edited where representative_id = representative.id)) and ($cond);
             #);
         $s->execute();
-        while (my ($id, $area_id, $area_type, $name, $party, $email, $fax, $method, $deleted, $editor, $whencreated, $whenlastedited, $edit_times, $person_id) = $s->fetchrow_array()) {
+        while (my ($id, $area_id, $area_type, $name, $party, $email, $method, $deleted, $editor, $whencreated, $whenlastedited, $edit_times, $person_id) = $s->fetchrow_array()) {
             # Force these to be undef if blank.
             $email ||= undef;
-            $fax ||= undef;
             $party = $mySociety::Parties::canonical{$party} if exists $mySociety::Parties::canonical{$party};
 
             $ret{$id} = {
@@ -596,7 +395,6 @@ sub get_representatives_info ($) {
                     name => $name,
                     party => $party,
                     email => $email,
-                    fax => $fax,
                     method => $method,
                     deleted => $deleted,
                     last_editor => $editor,
@@ -719,7 +517,7 @@ sub get_representatives_history ($) {
         $original_data->{'editor'} = 'import';
         $original_data->{'whenedited'} = $original_data->{'whencreated'};
         $original_data->{'deleted'} = 0;
-        $original_data->{'valid_method'} = check_valid_method($original_data->{'method'}, $original_data->{'fax'}, $original_data->{'email'}) ? 1 : 0;
+        $original_data->{'valid_method'} = check_valid_method($original_data->{'method'}, $original_data->{'email'}) ? 1 : 0;
         push @{$ret{$id}}, $original_data;
     }
     foreach my $id (keys %ret) {
@@ -733,7 +531,6 @@ sub get_representatives_history ($) {
                 coalesce(representative_edited.name, representative.name) as name,
                 coalesce(representative_edited.party, representative.party) as party,
                 coalesce(representative_edited.email, representative.email) as email,
-                coalesce(representative_edited.fax, representative.fax) as fax,
                 coalesce(representative_edited.method, representative.method) as method,
                 coalesce(representative_edited.deleted, false) as deleted
             from representative, representative_edited 
@@ -744,7 +541,7 @@ sub get_representatives_history ($) {
     $sth->execute();
     while (my $hash_ref = $sth->fetchrow_hashref()) {
         my $id = $hash_ref->{'id'};
-        $hash_ref->{'valid_method'} = check_valid_method($hash_ref->{'method'}, $hash_ref->{'fax'}, $hash_ref->{'email'}) ? 1 : 0;
+        $hash_ref->{'valid_method'} = check_valid_method($hash_ref->{'method'}, $hash_ref->{'email'}) ? 1 : 0;
         push @{$ret{$id}}, $hash_ref;
     }
     
@@ -756,7 +553,7 @@ sub get_representatives_history ($) {
 Alters data for a representative, updating the override table
 representative_edited. ID contains the representative id, or undefined
 to make a new one (in which case DETAILS needs to contain area_id and
-area_type).  DETAILS is a hash from name, party, method, email and fax to their
+area_type).  DETAILS is a hash from name, party, method and email to their
 new values, or DETAILS is not defined to delete the representative. Every
 value has to be present - or else values are reset to their initial ones when
 import first happened.  Any modification counts as an undeletion.  EDITOR is
@@ -772,58 +569,53 @@ sub admin_edit_representative ($$$$) {
     # Create new one
     if (!$id) {
         dbh()->do('insert into representative
-            (area_id, area_type, name, party, method, email, fax, import_key, whencreated)
-            values (?, ?, ?, ?, ?, ?, ?, ?, ?)', {}, 
+            (area_id, area_type, name, party, method, email, import_key, whencreated)
+            values (?, ?, ?, ?, ?, ?, ?, ?)', {},
             $newdata->{area_id}, $newdata->{area_type}, 
             $newdata->{name}, $newdata->{party}, $newdata->{method}, 
-            $newdata->{email}, $newdata->{fax}, undef, time());
+            $newdata->{email}, undef, time());
         $id = dbh()->selectrow_array("select currval('representative_id_seq')");
     }
 
     # Deletion
     if (!defined($newdata)) {
         dbh()->do('insert into representative_edited 
-            (representative_id, name, party, method, email, fax, deleted, editor, whenedited, note)
-            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', {}, 
+            (representative_id, name, party, method, email, deleted, editor, whenedited, note)
+            values (?, ?, ?, ?, ?, ?, ?, ?, ?)', {},
             $id, undef, undef, undef,
-            undef, undef, 't', $editor, time(), $note);
+            undef, 't', $editor, time(), $note);
         dbh()->commit();
         return; 
     }
 
     # Modification
-    if (my ($name, $party, $method, $email, $fax, $area_type) = dbh()->selectrow_array('select name, party, method, email, fax, area_type from representative where id = ?', {}, $id)) {
+    if (my ($name, $party, $method, $email, $area_type) = dbh()->selectrow_array('select name, party, method, email, area_type from representative where id = ?', {}, $id)) {
 
         # Make undef (NULL) for any unchanged fields from original
         if (defined $newdata->{'name'} && $newdata->{'name'} eq $name) { $newdata->{'name'} = undef; };
         if (defined $newdata->{'party'} && $newdata->{'party'} eq $party) { $newdata->{'party'} = undef; };
         if (defined $newdata->{'method'} && $newdata->{'method'} eq $method) { $newdata->{'method'} = undef; };
         if (defined $newdata->{'email'} && $email && $newdata->{'email'} eq $email) { $newdata->{'email'} = undef; };
-        if (defined $newdata->{'fax'} && $fax && $newdata->{'fax'} eq $fax) { $newdata->{'fax'} = undef; };
         # Make undef (NULL) for any blank strings
         if (defined $newdata->{'name'} && $newdata->{'name'} eq '') { $newdata->{'name'} = undef; };
         if (defined $newdata->{'party'} && $newdata->{'party'} eq '') { $newdata->{'party'} = undef; };
         if (defined $newdata->{'method'} && $newdata->{'method'} eq '') { $newdata->{'method'} = undef; };
         if (defined $newdata->{'email'} && $newdata->{'email'} eq '') { $newdata->{'email'} = undef; };
-        if (defined $newdata->{'fax'} && $newdata->{'fax'} eq '') { $newdata->{'fax'} = undef; };
 
         # Insert new data
         dbh()->do('insert into representative_edited 
             (representative_id, 
-            name, party, method, email, fax, deleted,
+            name, party, method, email, deleted,
             editor, whenedited, note)
-            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', {}, 
+            values (?, ?, ?, ?, ?, ?, ?, ?, ?)', {},
             $id, $newdata->{'name'}, $newdata->{'party'}, $newdata->{'method'},
-            $newdata->{'email'}, $newdata->{'fax'}, 'f', $editor, time(), $note);
+            $newdata->{'email'}, 'f', $editor, time(), $note);
         dbh()->commit();
 
         my $new_method = $newdata->{'method'} || $method;
-        if ($new_method eq 'either' || $new_method eq 'email') {
+        if ($new_method eq 'email') {
             my $new_email = $newdata->{'email'} || $email;
             FYRQueue::admin_update_recipient($id, $new_email, 0);
-        } elsif ($new_method eq 'fax') {
-            my $new_fax = $newdata->{'fax'} || $fax;
-            FYRQueue::admin_update_recipient($id, $new_fax, 0);
         } elsif ($new_method eq 'via') {
             # Need to look up via contact here TODO
             # FYRQueue::admin_update_recipient($rep_id, $row, 1);
@@ -852,7 +644,7 @@ sub admin_done_user_correction ($) {
 
 =item admin_mark_failing_contact ID METHOD X EDITOR COMMENT
 
-Report that a delivery to representative ID by METHOD ('email' or 'fax') to the
+Report that a delivery to representative ID by METHOD ('email') to the
 number or address X failed. Marks the representative as having unknown contact
 details if X is still the current contact method for that representative.
 EDITOR is the name of the entity making the correction (e.g. 'fyr-queue'),
@@ -862,7 +654,7 @@ details.
 =cut
 sub admin_mark_failing_contact ($$$$$) {
     my ($id, $method, $x, $editor, $comment) = @_;
-    throw RABX::Error("Bad METHOD '$method'") unless (defined($method) and $method =~ m#^(email|fax)$#);
+    throw RABX::Error("Bad METHOD '$method'") unless (defined($method) and $method eq 'email');
     throw RABX::Error("EDITOR must be specified") unless (defined($editor));
 
     # Lock row, get the current details of the representative, compare them to
@@ -872,16 +664,8 @@ sub admin_mark_failing_contact ($$$$$) {
 
     my $r = get_representative_info($i);
 
-    if (($r->{method} eq $method || $r->{method} eq 'either') and $r->{$method} eq $x and (!$r->{deleted})) {
-        my $newmethod;
-        if ($r->{method} eq $method) {
-            $newmethod = 'unknown';
-        } elsif ($method eq 'email') {
-            $newmethod = 'fax';
-        } else {
-            $newmethod = 'email';
-        }
-        $r->{method} = $newmethod;
+    if (($r->{method} eq $method) and $r->{$method} eq $x and (!$r->{deleted})) {
+        $r->{method} = 'unknown';
         admin_edit_representative($id, $r, $editor, "Failed delivery with contact '$x': $comment");
     }
 
