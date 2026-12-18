@@ -84,7 +84,7 @@ Means of contacting representative is email.
 =cut
 
 # Given method and email returns if it looks like a known contact
-sub check_valid_method($$$) {
+sub check_valid_method($$) {
     my ($method, $email) = @_;
 
     my $emailvalid = defined($email) && (Mail::RFC822::Address::valid($email));
@@ -190,7 +190,7 @@ sub search_representatives ($) {
     my $y = dbh()->selectall_arrayref('select id from representative where 
         (lower(name) like ?) or
         (lower(party) like ?) or
-        (lower(email) like ?)', {}, $query, $query, $query, $query);
+        (lower(email) like ?)', {}, $query, $query, $query);
     if (!$y) {
         throw RABX::Error("Area containing '$query' not found", mySociety::DaDem::UNKNOWN_AREA);
     } 
@@ -199,7 +199,7 @@ sub search_representatives ($) {
     my $z = dbh()->selectall_arrayref('select representative_id from representative_edited where 
         (lower(name) like ?) or
         (lower(party) like ?) or
-        (lower(email) like ?)', {}, $query, $query, $query, $query);
+        (lower(email) like ?)', {}, $query, $query, $query);
     if (!$z) {
         throw RABX::Error("Area containing '$query' not found", mySociety::DaDem::UNKNOWN_AREA);
     } 
@@ -570,7 +570,7 @@ sub admin_edit_representative ($$$$) {
     if (!$id) {
         dbh()->do('insert into representative
             (area_id, area_type, name, party, method, email, import_key, whencreated)
-            values (?, ?, ?, ?, ?, ?, ?, ?, ?)', {}, 
+            values (?, ?, ?, ?, ?, ?, ?, ?)', {},
             $newdata->{area_id}, $newdata->{area_type}, 
             $newdata->{name}, $newdata->{party}, $newdata->{method}, 
             $newdata->{email}, undef, time());
@@ -581,7 +581,7 @@ sub admin_edit_representative ($$$$) {
     if (!defined($newdata)) {
         dbh()->do('insert into representative_edited 
             (representative_id, name, party, method, email, deleted, editor, whenedited, note)
-            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', {}, 
+            values (?, ?, ?, ?, ?, ?, ?, ?, ?)', {},
             $id, undef, undef, undef,
             undef, 't', $editor, time(), $note);
         dbh()->commit();
@@ -607,7 +607,7 @@ sub admin_edit_representative ($$$$) {
             (representative_id, 
             name, party, method, email, deleted,
             editor, whenedited, note)
-            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', {}, 
+            values (?, ?, ?, ?, ?, ?, ?, ?, ?)', {},
             $id, $newdata->{'name'}, $newdata->{'party'}, $newdata->{'method'},
             $newdata->{'email'}, 'f', $editor, time(), $note);
         dbh()->commit();

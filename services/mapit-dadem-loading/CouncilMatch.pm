@@ -150,7 +150,7 @@ sub refresh_live_data($$) {
             # insert into
             $d_dbh->do(q#insert into representative 
                 (area_id, area_type, name, party, method, email, import_key, whencreated)
-                values (?, ?, ?, ?, ?, ?, ?, ?, ?)#, {}, 
+                values (?, ?, ?, ?, ?, ?, ?, ?)#, {},
                 $row->{ward_id}, $row->{ward_type},
                 $row->{rep_first} . " " . $row->{rep_last},
                 $row->{rep_party}, $row->{method}, 
